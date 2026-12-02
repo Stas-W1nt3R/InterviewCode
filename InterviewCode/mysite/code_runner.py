@@ -21,16 +21,18 @@ class ExecutionResult:
     output_limited: bool = False
 
 
-def kill_container(container, reason=None):
+def kill_container(container, reason=None, execution=None):
     if reason == "timer":
         logger.warning("The %s was terminated because it exceeded its runtime", container)
+        execution.timed_out = True
     with suppress(NotFound, APIError):
         container.kill()
 
 
-def run_code(code, uuid, stdin_text=""):
+def _run(code, key, stdin_text=""):
     container = None
     timer = None
+    execution = ExecutionResult()
 
     if stdin_text and not stdin_text.endswith("\n"):
         stdin_text += "\n"
@@ -51,11 +53,11 @@ def run_code(code, uuid, stdin_text=""):
             stderr=True,
         )
 
-        logger.info("Container in room %s created", uuid)
+        logger.info("Container in room %s created", key)
 
-        room_dict[uuid] = container
+        room_dict[key] = container
 
-        timer = Timer(10, kill_container, [container], kwargs={"reason": "timer"})
+        timer = Timer(10, kill_container, [container], kwargs={"reason": "timer", "execution": execution})
         timer.start()
 
         count_bytes = 0
@@ -64,20 +66,24 @@ def run_code(code, uuid, stdin_text=""):
             count_bytes += len(chunk)
             if count_bytes > 10_000:
                 kill_container(container)
-                logger.warning("Container in room %s was terminated because the data output limit was exceeded", uuid)
-                yield "The code terminated because the output limit was exceeded."
+                logger.warning("Container in room %s was terminated because the data output limit was exceeded", key)
+                execution.output_limited = True
 
                 break
 
-            yield chunk.decode("utf-8", errors="replace")
+            text = chunk.decode("utf-8", errors="replace")
+            execution.stdout += text
+            yield text
 
         result = container.wait()
-        logger.info("Container in room %s completed with code %s", uuid, result["StatusCode"])
-        yield f"\n[Завершено, код выхода: {result['StatusCode']}]\n"
+        logger.info("Container in room %s completed with code %s", key, result["StatusCode"])
+        execution.exit_code = result["StatusCode"]
+        return execution
 
     except Exception as e:
-        logger.exception("Container run fail in room %s: %r", uuid, e)
-        yield f"Error: {e}"
+        logger.exception("Container run fail in room %s: %r", key, e)
+        execution.stderr = f"Error: {e}"
+        return execution
 
     finally:
         if timer is not None:
@@ -85,9 +91,31 @@ def run_code(code, uuid, stdin_text=""):
 
         with suppress(DockerException, AttributeError):
             container.remove(force=True)
-            logger.info("Container in room %s removed", uuid)
+            logger.info("Container in room %s removed", key)
 
-        room_dict.pop(uuid, None)
+        room_dict.pop(key, None)
+
+
+def run_code(code, uuid, stdin_text=""):
+    execution = yield from _run(code, uuid, stdin_text)
+
+    if execution.timed_out:
+        yield "\n[Error: The code execution exceeded the time limit of 10 seconds.]\n"
+    elif execution.output_limited:
+        yield "\n[Error: The code execution exceeded the output limit of 10,000 bytes.]\n"
+    elif execution.stderr:
+        yield f"\n{execution.stderr}\n"
+    else:
+        yield f"\n[Exit code: {execution.exit_code}]\n"
+
+
+def execute_code(code, key, stdin_text=""):
+    gen = _run(code, key, stdin_text)
+    while True:
+        try:
+            next(gen)
+        except StopIteration as e:
+            return e.value
 
 
 def is_running(uuid):
