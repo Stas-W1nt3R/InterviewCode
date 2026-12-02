@@ -1,5 +1,6 @@
 import logging
 from contextlib import suppress
+from dataclasses import dataclass
 from threading import Timer
 
 import docker
@@ -9,6 +10,15 @@ logger = logging.getLogger(__name__)
 
 client = docker.from_env()
 room_dict = {}
+
+
+@dataclass
+class ExecutionResult:
+    stdout: str = ""
+    stderr: str = ""
+    exit_code: int | None = None
+    timed_out: bool = False
+    output_limited: bool = False
 
 
 def kill_container(container, reason=None):

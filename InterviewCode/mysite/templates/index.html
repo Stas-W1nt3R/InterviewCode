@@ -110,7 +110,7 @@ async function api(path, options = {}) {
       await refreshToken();
     } catch (e) {
       localStorage.clear();
-      window.location.href = '/register.html';
+      window.location.href = '/register/';
       return;
     }
 
@@ -118,7 +118,7 @@ async function api(path, options = {}) {
 
     if (data.status === 401) {
       localStorage.clear();
-      window.location.href = '/register.html';
+      window.location.href = '/register/';
       return;
     }
 
@@ -182,11 +182,15 @@ function logout() {
   location.reload();
 }
 
-// Автовход, если токен ещё жив
-if (localStorage.getItem('access')) { await showLobby(); }
-else{
-  window.location.href = '/register.html';
+async function init() {
+  if (localStorage.getItem('access')) {
+    await showLobby();
+  } else {
+    window.location.href = '/register/';
+  }
 }
+
+init();
 
 </script>
 </body>
