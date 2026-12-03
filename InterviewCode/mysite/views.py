@@ -8,6 +8,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .checker import check_solution
 from .models import Room, RoomParticipant, Solution, Task, TestCase, User
 from .permissions import IsInterviewer
 from .serializers import (
@@ -142,6 +143,44 @@ class SolutionViewSet(viewsets.ModelViewSet):
 
     serializer_class = SolutionSerializer
     permission_classes = [IsAuthenticated]
+
+    @action(detail=True, methods=["post"])
+    def check(self, request, pk=None):
+        solution = self.get_object()
+
+        if solution.room.status != Room.Status.PROCESSING:
+            return Response({"detail": "Комната не в статусе Processing"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if solution.task is None:
+            return Response({"detail": "Нет задачи для проверки решения"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not solution.task.test_cases.exists():
+            return Response({"detail": "Нет тестов для проверки решения"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if solution.code.strip() == "":
+            return Response({"detail": "Нет кода для проверки решения"}, status=status.HTTP_400_BAD_REQUEST)
+
+        uuid = solution.room.uuid
+        result = check_solution(code=solution.code, uuid=uuid)
+
+        if result.error is None and result.passed == result.total:
+            solution.status = Solution.Status.SUCCESSFUL
+
+        else:
+            solution.status = Solution.Status.UNSUCCESSFUL
+
+        solution.save(update_fields=["status"])
+
+        return Response(
+            {
+                "passed": result.passed,
+                "total": result.total,
+                "error": result.error,
+                "failed_test": result.failed_test,
+                "status": solution.status,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class RegistrationViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
