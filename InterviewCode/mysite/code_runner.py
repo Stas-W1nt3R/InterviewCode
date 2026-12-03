@@ -11,6 +11,8 @@ logger = logging.getLogger(__name__)
 client = docker.from_env()
 room_dict = {}
 
+MAX_OUTPUT_BYTES = 10_000
+
 
 @dataclass
 class ExecutionResult:
@@ -64,7 +66,7 @@ def _run(code, key, stdin_text=""):
 
         for chunk in container.logs(stream=True, follow=True):
             count_bytes += len(chunk)
-            if count_bytes > 10_000:
+            if count_bytes > MAX_OUTPUT_BYTES:
                 kill_container(container)
                 logger.warning("Container in room %s was terminated because the data output limit was exceeded", key)
                 execution.output_limited = True
@@ -72,11 +74,17 @@ def _run(code, key, stdin_text=""):
                 break
 
             text = chunk.decode("utf-8", errors="replace")
-            execution.stdout += text
             yield text
 
         result = container.wait()
         logger.info("Container in room %s completed with code %s", key, result["StatusCode"])
+
+        stdout_bytes = container.logs(stdout=True, stderr=False, stream=False)
+        execution.stdout = stdout_bytes[:MAX_OUTPUT_BYTES].decode("utf-8", errors="replace")
+
+        stderr_bytes = container.logs(stdout=False, stderr=True, stream=False)
+        execution.stderr = stderr_bytes[:MAX_OUTPUT_BYTES].decode("utf-8", errors="replace")
+
         execution.exit_code = result["StatusCode"]
         return execution
 
@@ -103,7 +111,7 @@ def run_code(code, uuid, stdin_text=""):
         yield "\n[Error: The code execution exceeded the time limit of 10 seconds.]\n"
     elif execution.output_limited:
         yield "\n[Error: The code execution exceeded the output limit of 10,000 bytes.]\n"
-    elif execution.stderr:
+    elif execution.stderr and execution.exit_code is None:
         yield f"\n{execution.stderr}\n"
     else:
         yield f"\n[Exit code: {execution.exit_code}]\n"
