@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -40,41 +40,98 @@
 <div class="container">
 
   <h1>InterviewCode</h1>
-  <p class="muted">Платформа для технических собеседований</p>
+  <p id="subtitle" class="muted"></p>
 
   <div id="auth" class="card">
-    <!-- Блок входа -->
     <div id="loginForm">
-      <h3 style="margin-bottom:12px">Вход</h3>
-      <input id="login-username" placeholder="Логин">
-      <input id="login-password" type="password" placeholder="Пароль">
-      <button onclick="login()">Войти</button>
+      <h3 id="login-title" style="margin-bottom:12px"></h3>
+      <input id="login-username">
+      <input id="login-password" type="password">
+      <button id="login-button" onclick="login()"></button>
       <p class="muted" style="margin-top: 10px;">
-        Нет аккаунта? <a href="#" onclick="showRegister(event)" style="color:#58a6ff">Создать</a>
+        <span id="no-account"></span>
+        <a href="#" id="show-register" onclick="showRegister(event)" style="color:#58a6ff"></a>
       </p>
     </div>
 
-    <!-- Блок регистрации -->
     <div id="registerForm" class="hidden">
-      <h3 style="margin-bottom:12px">Регистрация</h3>
-      <input id="reg-username" placeholder="Логин">
+      <h3 id="register-title" style="margin-bottom:12px"></h3>
+      <input id="reg-username">
       <input id="reg-email" type="email" placeholder="Email">
-      <input id="reg-password" type="password" placeholder="Пароль">
-      <input id="reg-password-confirm" type="password" placeholder="Повторите пароль">
-      <button onclick="register()">Зарегистрироваться</button>
+      <input id="reg-password" type="password">
+      <input id="reg-password-confirm" type="password">
+      <button id="register-button" onclick="register()"></button>
       <p class="muted" style="margin-top: 10px;">
-        Уже есть аккаунт? <a href="#" onclick="showLogin(event)" style="color:#58a6ff">Войти</a>
+        <span id="have-account"></span>
+        <a href="#" id="show-login" onclick="showLogin(event)" style="color:#58a6ff"></a>
       </p>
     </div>
 
     <div id="authError" class="error"></div>
   </div>
 </div>
+
 <script>
+const translations = {
+  ru: {
+    pageTitle: 'InterviewCode — Вход',
+    subtitle: 'Платформа для технических собеседований',
+    login: 'Вход',
+    register: 'Регистрация',
+    username: 'Логин',
+    password: 'Пароль',
+    confirmPassword: 'Повторите пароль',
+    enter: 'Войти',
+    registerButton: 'Зарегистрироваться',
+    noAccount: 'Нет аккаунта?',
+    haveAccount: 'Уже есть аккаунт?',
+    createAccount: 'Создать',
+  },
+  en: {
+    pageTitle: 'InterviewCode — Login',
+    subtitle: 'Technical Interview Platform',
+    login: 'Login',
+    register: 'Registration',
+    username: 'Username',
+    password: 'Password',
+    confirmPassword: 'Confirm password',
+    enter: 'Sign in',
+    registerButton: 'Sign up',
+    noAccount: "Don't have an account?",
+    haveAccount: 'Already have an account?',
+    createAccount: 'Create account',
+  },
+};
 
 const API = '/api';
 
-function token() { return localStorage.getItem('access'); }
+const pathLang = location.pathname.split('/')[1];
+const lang = translations[pathLang] ? pathLang : 'ru';
+const t = translations[lang];
+
+document.documentElement.lang = lang;
+document.title = t.pageTitle;
+
+document.getElementById('subtitle').textContent = t.subtitle;
+
+document.getElementById('login-title').textContent = t.login;
+document.getElementById('login-username').placeholder = t.username;
+document.getElementById('login-password').placeholder = t.password;
+document.getElementById('login-button').textContent = t.enter;
+document.getElementById('no-account').textContent = t.noAccount;
+document.getElementById('show-register').textContent = t.createAccount;
+
+document.getElementById('register-title').textContent = t.register;
+document.getElementById('reg-username').placeholder = t.username;
+document.getElementById('reg-password').placeholder = t.password;
+document.getElementById('reg-password-confirm').placeholder = t.confirmPassword;
+document.getElementById('register-button').textContent = t.registerButton;
+document.getElementById('have-account').textContent = t.haveAccount;
+document.getElementById('show-login').textContent = t.enter;
+
+function token() {
+  return localStorage.getItem('access');
+}
 
 async function api(path, options = {}) {
   const res = await fetch(API + path, {
@@ -84,21 +141,26 @@ async function api(path, options = {}) {
     },
     ...options,
   });
+
   if (!res.ok) {
     let detail = res.statusText;
-    try { detail = (await res.json()).detail || detail; } catch (_) {}
+    try {
+      detail = (await res.json()).detail || detail;
+    } catch (_) {}
     throw new Error(detail);
   }
+
   return res.json();
 }
 
 function goAfterAuth() {
   const redirect = sessionStorage.getItem('redirect_after_login');
+
   if (redirect) {
     sessionStorage.removeItem('redirect_after_login');
     location.href = redirect;
   } else {
-    location.href = '/';
+    location.href = `/${lang}/`;
   }
 }
 
@@ -111,12 +173,14 @@ async function login() {
         password: document.getElementById('login-password').value,
       }),
     });
+
     localStorage.setItem('access', data.access);
     localStorage.setItem('refresh', data.refresh);
 
     goAfterAuth();
-
-  } catch (e) { authError.textContent = e.message; }
+  } catch (e) {
+    document.getElementById('authError').textContent = e.message;
+  }
 }
 
 async function register() {
@@ -124,38 +188,40 @@ async function register() {
     const data = await api('/register/', {
       method: 'POST',
       body: JSON.stringify({
-        username:document.getElementById('reg-username').value,
+        username: document.getElementById('reg-username').value,
         email: document.getElementById('reg-email').value,
         password: document.getElementById('reg-password').value,
         password_confirm: document.getElementById('reg-password-confirm').value,
       }),
     });
+
     localStorage.setItem('access', data.access);
     localStorage.setItem('refresh', data.refresh);
 
     goAfterAuth();
-
-  } catch (e) { authError.textContent = e.message; }
+  } catch (e) {
+    document.getElementById('authError').textContent = e.message;
+  }
 }
 
 function showRegister(e) {
   e.preventDefault();
-  loginForm.classList.add('hidden');
-  registerForm.classList.remove('hidden');
-  authError.textContent = '';
+  document.getElementById('loginForm').classList.add('hidden');
+  document.getElementById('registerForm').classList.remove('hidden');
+  document.getElementById('authError').textContent = '';
 }
 
 function showLogin(e) {
   e.preventDefault();
-  registerForm.classList.add('hidden');
-  loginForm.classList.remove('hidden');
-  authError.textContent = '';
+  document.getElementById('registerForm').classList.add('hidden');
+  document.getElementById('loginForm').classList.remove('hidden');
+  document.getElementById('authError').textContent = '';
 }
 
 if (token()) {
   goAfterAuth();
 }
-
 </script>
 </body>
 </html>
+```
