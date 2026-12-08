@@ -53,30 +53,73 @@
 <div class="container">
 
   <h1>InterviewCode</h1>
-  <p class="muted">Платформа для технических собеседований</p>
+  <p class="muted" id="subtitle">Платформа для технических собеседований</p>
 
   <!-- Блок лобби -->
   <div id="lobby" class="hidden">
     <div class="card">
       <div class="row">
-        <button onclick="createRoom()">+ Создать комнату</button>
-        <button class="secondary" onclick="logout()">Выйти</button>
+        <button id="create-room-button" onclick="createRoom()">+ Создать комнату</button>
+        <button class="secondary" id="logout-button" onclick="logout()">Выйти</button>
       </div>
     </div>
     <div class="card">
-      <h3 style="margin-bottom:12px">Мои комнаты</h3>
+      <h3 id="rooms-title" style="margin-bottom:12px">Мои комнаты</h3>
       <div id="rooms"></div>
     </div>
   </div>
 </div>
 
 <script>
+const pathLang = location.pathname.split('/')[1];
+
+const translations = {
+  ru: {
+    pageTitle: 'InterviewCode — Лобби',
+    subtitle: 'Платформа для технических собеседований',
+    createRoom: '+ Создать комнату',
+    logout: 'Выйти',
+    roomsTitle: 'Мои комнаты',
+    invite: 'Пригласить',
+    join: 'Войти',
+    emptyRooms: 'Пока нет комнат — создай первую!',
+    roomNamePrompt: 'Название комнаты:',
+    inviteCopied: 'Ссылка для кандидата скопирована!',
+  },
+  en: {
+    pageTitle: 'InterviewCode — Lobby',
+    subtitle: 'Technical Interview Platform',
+    createRoom: '+ Create room',
+    logout: 'Log out',
+    roomsTitle: 'My rooms',
+    invite: 'Invite',
+    join: 'Join',
+    emptyRooms: 'No rooms yet — create your first one!',
+    roomNamePrompt: 'Room name:',
+    inviteCopied: 'Candidate invitation link copied!',
+  },
+};
+
+const lang = translations[pathLang] ? pathLang : 'ru';
+const t = translations[lang];
+
+document.documentElement.lang = lang;
+document.title = t.pageTitle;
+
+document.getElementById('subtitle').textContent = t.subtitle;
+document.getElementById('create-room-button').textContent = t.createRoom;
+document.getElementById('logout-button').textContent = t.logout;
+document.getElementById('rooms-title').textContent = t.roomsTitle;
+
 const API = '/api';
 
 async function refreshToken() {
   const data = await fetch(API + '/token/refresh/', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept-Language': lang,
+    },
     body: JSON.stringify({ refresh: localStorage.getItem('refresh') }),
   });
 
@@ -97,6 +140,7 @@ function getOptions(options = {}) {
     headers: {
       ...options.headers,
       'Content-Type': 'application/json',
+      'Accept-Language': lang,
       ...(localStorage.getItem('access') ? { Authorization: 'Bearer ' + localStorage.getItem('access') } : {}),
     },
   };
@@ -110,7 +154,7 @@ async function api(path, options = {}) {
       await refreshToken();
     } catch (e) {
       localStorage.clear();
-      window.location.href = '/register/';
+      window.location.href = `/${lang}/register/`;
       return;
     }
 
@@ -118,7 +162,7 @@ async function api(path, options = {}) {
 
     if (data.status === 401) {
       localStorage.clear();
-      window.location.href = '/register/';
+      window.location.href = `/${lang}/register/`;
       return;
     }
 
@@ -148,16 +192,16 @@ async function loadRooms() {
             <span class="badge">${room.status}</span>
           </div>
           <div class="row">
-            <button class="secondary" onclick="copyInvite('${room.uuid}')">Пригласить</button>
-            <button class="secondary" onclick="joinRoom('${room.uuid}')">Войти</button>
+            <button class="secondary" onclick="copyInvite('${room.uuid}')">${t.invite}</button>
+            <button class="secondary" onclick="joinRoom('${room.uuid}')">${t.join}</button>
           </div>
         </div>`).join('')
-      : '<p class="muted">Пока нет комнат — создай первую!</p>';
+      : `<p class="muted">${t.emptyRooms}</p>`;
   } catch (e) { rooms.innerHTML = `<p class="error">${e.message}</p>`; }
 }
 
 async function createRoom() {
-  const name = prompt('Название комнаты:');
+  const name = prompt(t.roomNamePrompt);
   if (!name) return;
   try {
     await api('/rooms/', { method: 'POST', body: JSON.stringify({ name }) });
@@ -168,13 +212,13 @@ async function createRoom() {
 async function joinRoom(uuid) {
   try {
     await api(`/rooms/${uuid}/join/`, { method: 'POST' });
-    window.location.href = `/room/${uuid}/`;
+    window.location.href = `/${lang}/room/${uuid}/`;
   } catch (e) { alert(e.message); }
 }
 
 function copyInvite(uuid) {
-  navigator.clipboard.writeText(`${location.origin}/room/${uuid}/`);
-  alert('Ссылка для кандидата скопирована!');
+  navigator.clipboard.writeText(`${location.origin}/${lang}/room/${uuid}/`);
+  alert(t.inviteCopied);
 }
 
 function logout() {
@@ -186,7 +230,7 @@ async function init() {
   if (localStorage.getItem('access')) {
     await showLobby();
   } else {
-    window.location.href = '/register/';
+    window.location.href = `/${lang}/register/`;
   }
 }
 

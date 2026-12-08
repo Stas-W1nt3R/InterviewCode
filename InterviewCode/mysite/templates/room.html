@@ -1,9 +1,10 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Комната</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -81,13 +82,13 @@
 
 <body>
     <div class="container">
-        <h1>Комната</h1>
-        <p class="muted">UUID : <span id="roomUuid"></span></p>
+        <h1 id="room-title">Комната</h1>
+        <p class="muted"><span id="uuid-label">UUID:</span> <span id="roomUuid"></span></p>
 
         <div class="card">
             <div class="card-header">
-              <h3>Код</h3>
-              <button id="btn-stop" onclick="stop_button()" title="Остановить"><img src="/static/mysite/icons/stop-button.svg" alt="Запустить"></button>
+              <h3 id="code-title">Код</h3>
+              <button id="btn-stop" onclick="stop_button()" title="Остановить"><img src="/static/mysite/icons/stop-button.svg" alt="Остановить"></button>
               <button id="btn-run" onclick="run_button()" title="Запустить">
                 <i class="fa-solid fa-play"></i>
               </button>
@@ -97,8 +98,8 @@
         </div>
 
         <div class="card">
-            <button onclick="finishRoom()">Завершить собеседование</button>
-            <button class="secondary" onclick="leaveRoom()">Выйти в лобби</button>
+            <button id="finish-button" onclick="finishRoom()">Завершить собеседование</button>
+            <button class="secondary" id="leave-button" onclick="leaveRoom()">Выйти в лобби</button>
         </div>
     </div>
 
@@ -125,6 +126,57 @@
 </script>
 
 <script>
+const pathLang = location.pathname.split('/')[1];
+
+const translations = {
+  ru: {
+    pageTitle: 'Комната',
+    roomTitle: 'Комната',
+    uuid: 'UUID:',
+    code: 'Код',
+    stop: 'Остановить',
+    run: 'Запустить',
+    outputPlaceholder: 'Здесь будет вывод программы...',
+    finish: 'Завершить собеседование',
+    leave: 'Выйти в лобби',
+    interviewFinished: 'Интервью закончено',
+    connectionLost: 'Соединение потеряно, перезагрузите страницу!',
+    missingUuid: 'Не указан UUID комнаты',
+    error: 'Ошибка: ',
+  },
+  en: {
+    pageTitle: 'Room',
+    roomTitle: 'Room',
+    uuid: 'UUID:',
+    code: 'Code',
+    stop: 'Stop',
+    run: 'Run',
+    outputPlaceholder: 'Program output will appear here...',
+    finish: 'Finish interview',
+    leave: 'Return to lobby',
+    interviewFinished: 'Interview finished',
+    connectionLost: 'Connection lost. Please reload the page!',
+    missingUuid: 'Room UUID is missing',
+    error: 'Error: ',
+  },
+};
+
+const lang = translations[pathLang] ? pathLang : 'ru';
+const t = translations[lang];
+
+document.documentElement.lang = lang;
+document.title = `InterviewCode — ${t.pageTitle}`;
+
+document.getElementById('room-title').textContent = t.roomTitle;
+document.getElementById('uuid-label').textContent = t.uuid;
+document.getElementById('code-title').textContent = t.code;
+document.getElementById('btn-stop').title = t.stop;
+document.getElementById('btn-stop').querySelector('img').alt = t.stop;
+document.getElementById('btn-run').title = t.run;
+document.getElementById('output').textContent = t.outputPlaceholder;
+document.getElementById('finish-button').textContent = t.finish;
+document.getElementById('leave-button').textContent = t.leave;
+
 const API = '/api';
 
 let runWs = null;
@@ -132,7 +184,10 @@ let runWs = null;
 async function refreshToken() {
   const data = await fetch(API + '/token/refresh/', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept-Language': lang,
+    },
     body: JSON.stringify({ refresh: localStorage.getItem('refresh') }),
   });
 
@@ -153,6 +208,7 @@ function getOptions(options = {}) {
     headers: {
       ...options.headers,
       'Content-Type': 'application/json',
+      'Accept-Language': lang,
       ...(localStorage.getItem('access') ? { Authorization: 'Bearer ' + localStorage.getItem('access') } : {}),
     },
   };
@@ -166,7 +222,7 @@ async function api(path, options = {}) {
       await refreshToken();
     } catch (e) {
       localStorage.clear();
-      window.location.href = '/register.html';
+      window.location.href = `/${lang}/register/`;
       return;
     }
 
@@ -174,7 +230,7 @@ async function api(path, options = {}) {
 
     if (data.status === 401) {
       localStorage.clear();
-      window.location.href = '/register.html';
+      window.location.href = `/${lang}/register/`;
       return;
     }
 
@@ -193,27 +249,27 @@ let uuid = null;
 async function finishRoom() {
   try {
     await api(`/rooms/${uuid}/finish/`, { method: 'POST' });
-    alert('Интервью закончено');
-    location.href = '/';
+    alert(t.interviewFinished);
+    location.href = `/${lang}/`;
   } catch (e) { alert(e.message); }
 }
 
 function leaveRoom() {
-  location.href = '/';
+  location.href = `/${lang}/`;
 }
 
 async function init() {
   if (!localStorage.getItem('access')) {
     sessionStorage.setItem('redirect_after_login', location.pathname);
-    location.href = 'register/';
+    location.href = `/${lang}/register/`;
     return;
   }
 
   uuid = location.pathname.split('/').filter(Boolean).pop();
 
   if (!uuid) {
-    alert('Не указан uuid комнаты');
-    location.href = '/';
+    alert(t.missingUuid);
+    location.href = `/${lang}/`;
     return;
   }
 
@@ -250,7 +306,7 @@ async function init() {
     }
 
     runWs.onclose = (event) => {
-      output.textContent += "Соединение потеряно, перезагрузите страницу!";
+      output.textContent += t.connectionLost;
     }
 
     const room = await api(`/rooms/${uuid}/`);
@@ -262,8 +318,8 @@ async function init() {
     }
     window.__roomEditorModule.initEditor(uuid);
   } catch (e) {
-    alert('Ошибка: ' + e.message);
-    location.href = '/';
+    alert(t.error + e.message);
+    location.href = `/${lang}/`;
   }
 }
 
