@@ -1,4 +1,5 @@
 from django.contrib.auth.password_validation import validate_password
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from .models import Room, RoomParticipant, Solution, Task, TestCase, User
@@ -17,12 +18,12 @@ class RegistrationSerializer(serializers.ModelSerializer):
 
     def validate_username(self, value):
         if User.objects.filter(username=value).exists():
-            raise serializers.ValidationError("Это имя уже занято!")
+            raise serializers.ValidationError(_("Это имя уже занято!"))
         return value
 
     def validate_email(self, value):
         if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError("Этот email уже указан!")
+            raise serializers.ValidationError(_("Этот email уже указан!"))
         return value
 
     def validate_password(self, value):
@@ -31,7 +32,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs: dict) -> dict:
         if attrs["password"] != attrs["password_confirm"]:
-            raise serializers.ValidationError({"password_confirm": "Пароли не совпадают!"})
+            raise serializers.ValidationError({"password_confirm": _("Пароли не совпадают!")})
         return attrs
 
     def create(self, validated_data: dict) -> User:
@@ -92,7 +93,7 @@ class TestCaseSerializer(serializers.ModelSerializer):
 
     def validate_task_id(self, value):
         if value.author != self.context["request"].user:
-            raise serializers.ValidationError("Это не ваша задача!")
+            raise serializers.ValidationError(_("Это не ваша задача!"))
         return value
 
 
@@ -109,9 +110,9 @@ class SolutionSerializer(serializers.ModelSerializer):
 
     def validate_room_id(self, value):
         if not value.participants.filter(user=self.context["request"].user).exists():
-            raise serializers.ValidationError("Вы не участник этой комнаты")
+            raise serializers.ValidationError(_("Вы не участник этой комнаты"))
 
         if value.task is None:
-            raise serializers.ValidationError("Вы не указали задачу для комнаты")
+            raise serializers.ValidationError(_("Вы не указали задачу для комнаты"))
 
         return value

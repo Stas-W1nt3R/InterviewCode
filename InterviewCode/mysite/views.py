@@ -1,6 +1,7 @@
 import logging
 
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.generics import get_object_or_404
@@ -57,7 +58,7 @@ class RoomViewSet(viewsets.ModelViewSet):
         room = get_object_or_404(Room, uuid=uuid)
 
         if room.status in (Room.Status.COMPLETED, Room.Status.CANCELED):
-            return Response({"detail": "Комната недоступна"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": _("Комната недоступна")}, status=status.HTTP_400_BAD_REQUEST)
 
         participant, created = RoomParticipant.objects.get_or_create(
             room=room, user=request.user, defaults={"role": RoomParticipant.Roles.CANDIDATE}
@@ -78,12 +79,12 @@ class RoomViewSet(viewsets.ModelViewSet):
 
         if user.role != RoomParticipant.Roles.INTERVIEWER:
             return Response(
-                {"detail": "Завершить собеседование может только интервьюер"}, status=status.HTTP_403_FORBIDDEN
+                {"detail": _("Завершить собеседование может только интервьюер")}, status=status.HTTP_403_FORBIDDEN
             )
 
         if room.status != Room.Status.PROCESSING:
             return Response(
-                {"detail": "Комнату можно завершить только в статусе Processing"}, status=status.HTTP_400_BAD_REQUEST
+                {"detail": _("Комнату можно завершить только в статусе Processing")}, status=status.HTTP_400_BAD_REQUEST
             )
 
         room.status = Room.Status.COMPLETED
@@ -149,16 +150,16 @@ class SolutionViewSet(viewsets.ModelViewSet):
         solution = self.get_object()
 
         if solution.room.status != Room.Status.PROCESSING:
-            return Response({"detail": "Комната не в статусе Processing"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": _("Комната не в статусе Processing")}, status=status.HTTP_400_BAD_REQUEST)
 
         if solution.task is None:
-            return Response({"detail": "Нет задачи для проверки решения"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": _("Нет задачи для проверки решения")}, status=status.HTTP_400_BAD_REQUEST)
 
         if not solution.task.test_cases.exists():
-            return Response({"detail": "Нет тестов для проверки решения"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": _("Нет тестов для проверки решения")}, status=status.HTTP_400_BAD_REQUEST)
 
         if solution.code.strip() == "":
-            return Response({"detail": "Нет кода для проверки решения"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": _("Нет кода для проверки решения")}, status=status.HTTP_400_BAD_REQUEST)
 
         uuid = solution.room.uuid
         result = check_solution(code=solution.code, uuid=uuid)
