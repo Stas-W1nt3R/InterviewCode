@@ -50,16 +50,37 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ["id", "username", "email"]
 
 
+class TaskSerializer(serializers.ModelSerializer):
+    author = UserSerializer(read_only=True)
+
+    class Meta:
+        model = Task
+        fields = ["id", "author", "name", "description", "created_at", "updated_at"]
+
+
 class RoomSerializer(serializers.ModelSerializer):
     users = UserSerializer(many=True, read_only=True)
     users_ids = serializers.PrimaryKeyRelatedField(
         many=True, queryset=User.objects.all(), source="users", write_only=True, required=False
     )
+    task = TaskSerializer(read_only=True)
+    task_id = serializers.PrimaryKeyRelatedField(
+        queryset=Task.objects.all(),
+        source="task",
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Room
-        fields = ["id", "name", "uuid", "users", "users_ids", "task", "status"]
+        fields = ["id", "name", "uuid", "users", "users_ids", "task", "task_id", "status"]
         read_only_fields = ("status",)
+
+    def validate_task_id(self, value):
+        if value is not None and value.author != self.context["request"].user:
+            raise serializers.ValidationError(_("Это не ваша задача!"))
+        return value
 
 
 class RoomParticipantSerializer(serializers.ModelSerializer):
@@ -69,14 +90,6 @@ class RoomParticipantSerializer(serializers.ModelSerializer):
     class Meta:
         model = RoomParticipant
         fields = ["id", "user", "room", "role"]
-
-
-class TaskSerializer(serializers.ModelSerializer):
-    author = UserSerializer(read_only=True)
-
-    class Meta:
-        model = Task
-        fields = ["id", "author", "name", "description", "created_at", "updated_at"]
 
 
 class TestCaseSerializer(serializers.ModelSerializer):
