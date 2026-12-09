@@ -66,12 +66,11 @@ class Task(models.Model):
 
 class TestCase(models.Model):
     enter_values = models.TextField()
-    exit_values = models.TextField()
     expected_values = models.TextField()
     task = models.ForeignKey(Task, related_name="test_cases", on_delete=models.CASCADE)
 
     def __str__(self):
-        return f"{self.task}, {self.enter_values}, {self.expected_values}, {self.exit_values}"
+        return f"{self.task}, {self.enter_values}, {self.expected_values}"
 
     class Meta:
         db_table = "test_cases"

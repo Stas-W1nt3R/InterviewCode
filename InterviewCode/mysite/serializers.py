@@ -102,7 +102,7 @@ class TestCaseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TestCase
-        fields = ["id", "task", "task_id", "enter_values", "exit_values", "expected_values"]
+        fields = ["id", "task", "task_id", "enter_values", "expected_values"]
 
     def validate_task_id(self, value):
         if value.author != self.context["request"].user:

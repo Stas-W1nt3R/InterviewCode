@@ -1,14 +1,27 @@
 import asyncio
 import json
 import logging
+from dataclasses import asdict
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 
+from .checker import check_solution
 from .code_runner import is_running, run_code, stop_code
-from .models import RoomParticipant
+from .models import Room, RoomParticipant
 
 logger = logging.getLogger(__name__)
+
+
+@database_sync_to_async
+def get_first_test_input(room_uuid):
+    try:
+        room = Room.objects.get(uuid=room_uuid)
+        test_case = room.task.test_cases.order_by("id").first() if room.task else None
+
+        return test_case.enter_values if test_case else ""
+    except Room.DoesNotExist:
+        return ""
 
 
 @database_sync_to_async
@@ -86,7 +99,8 @@ class RunConsumer(AsyncWebsocketConsumer):
             await self.channel_layer.group_discard(self.room_group_uuid, self.channel_name)
 
     async def run_job(self, code):
-        gen = run_code(code, self.room_uuid)
+        stdin_text = await get_first_test_input(self.room_uuid)
+        gen = run_code(code, self.room_uuid, stdin_text)
 
         await self.channel_layer.group_send(
             self.room_group_uuid,
@@ -130,3 +144,28 @@ class RunConsumer(AsyncWebsocketConsumer):
 
             elif message["type"] == "stop":
                 await asyncio.to_thread(stop_code, self.room_uuid)
+
+            elif message["type"] == "check":
+                code = message["code"]
+                self.check_task = asyncio.create_task(self.check_job(code))
+
+    async def check_job(self, code):
+        result = await database_sync_to_async(check_solution)(code, self.room_uuid)
+
+        await self.channel_layer.group_send(
+            self.room_group_uuid,
+            {
+                "type": "check_finished",
+                "result": asdict(result),
+            },
+        )
+
+    async def check_finished(self, event):
+        await self.send(
+            text_data=json.dumps(
+                {
+                    "type": "check_finished",
+                    "result": event["result"],
+                }
+            )
+        )
