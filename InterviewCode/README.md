@@ -41,10 +41,10 @@ WAITING ──join──▶ PROCESSING ──finish──▶ COMPLETED
 - **WebSocket-аутентификация** — JWT проверяется в собственном middleware, доступ только для участников комнаты
 - **Swagger / OpenAPI** — автодокументация всех эндпоинтов (drf-spectacular)
 - **Docker-окружение** — проект поднимается одной командой
+- **Банк задач и наборы (Task / TestCase)**
 
 ### В разработке
 
-- [ ] Банк задач и наборы (Task / TaskCase)
 - [ ] Чат и видеосвязь внутри комнаты
 - [ ] Сохранение и разбор решений (Solution)
 - [ ] Деплой и публичный доступ
@@ -126,6 +126,8 @@ docker compose exec web python manage.py test
 | `GET/POST` | `/api/rooms/` | Список комнат / создание |
 | `POST` | `/api/rooms/{uuid}/join/` | Кандидат присоединяется к комнате |
 | `POST` | `/api/rooms/{uuid}/finish/` | Интервьюер завершает собеседование |
+| `GET/POST` | `/api/tasks/` | Список задач / создание |
+| `GET/POST` | `/api/test_cases/` | Список тест-кейсов / создание |
 | `GET` | `/api/schema/swagger-ui/` | Swagger UI |
 
 ### WebSocket
@@ -142,8 +144,10 @@ docker compose exec web python manage.py test
 ```text
 клиент → сервер:  {"type": "run", "code": "print(1)"}
                   {"type": "stop"}
+                  {"type": "check", "code": "print(1)"}
 сервер → клиенты: {"type": "run_output", "data": "1\n"}
                   {"type": "run_finished"}
+                  {"type": "check_finished", "result": {"passed": 2, "total": 3}}
 ```
 
 ## Архитектура
@@ -154,9 +158,13 @@ docker compose exec web python manage.py test
    ├─WebSocket /ws/room/─▶ RoomConsumer ──┐
    │                                      ├─▶ Redis (channel layer, группы комнат)
    └─WebSocket /ws/run/──▶ RunConsumer ───┘
-                               │
-                               ▼
-                       code_runner ──▶ Docker: одноразовый контейнер python:3.13-slim
+                                │
+                                ▼
+                        code_runner ──▶ Docker: одноразовый контейнер python:3.13-slim
+                                ▲
+                                │
+                         Judge System
+                         (проверка тест-кейсов)
 ```
 
 Структура проекта:
@@ -165,13 +173,15 @@ docker compose exec web python manage.py test
 InterviewCode/
 ├── InterviewCode/          # настройки проекта (settings, urls, asgi)
 ├── mysite/                 # приложение
-│   ├── models.py           # User, Room, RoomParticipant, Task, TaskCase, Solution
+│   ├── models.py           # User, Room, RoomParticipant, Task, TestCase, Solution
 │   ├── serializers.py
 │   ├── views.py            # ViewSets + кастомные actions (join, finish)
 │   ├── routing.py          # маршруты WebSocket
 │   ├── consumers.py        # RoomConsumer (байты Yjs) и RunConsumer (JSON, запуск кода)
 │   ├── ws_auth.py          # middleware для проверки JWT в WebSocket
 │   ├── code_runner.py      # запуск и остановка контейнера-песочницы
+|   ├── checker.py          # проверка решения на тестах
+|   ├── permissions.py      # кастомные permissions для RoomViewSet
 │   └── tests.py            # тесты
 │
 ├── .env.example
@@ -189,6 +199,7 @@ InterviewCode/
 - **UUID как публичный идентификатор комнат** — непредсказуемые ссылки-приглашения без отдельной модели токенов.
 - **Два независимых WebSocket-канала** — синхронизация редактора (бинарный протокол Yjs) и управление запуском (JSON) разнесены по разным консьюмерам и группам Channels, чтобы протоколы не мешали друг другу.
 - **Запуск в фоне** — выполнение кода вынесено в `asyncio`-задачу, а блокирующее чтение вывода контейнера идёт через `asyncio.to_thread`, поэтому сервер не блокируется и команду **Stop** можно принять во время работы кода.
+- **Отдельный Judge System** — проверка решения отделена от обычного запуска: код выполняется на каждом тест-кейсе, а фактический вывод сравнивается с ожидаемым результатом.
 
 ## Безопасность песочницы
 
