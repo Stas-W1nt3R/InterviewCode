@@ -74,7 +74,6 @@ class ClientTestCase(APITestCase):
             data={
                 "task_id": self.task.id,
                 "enter_values": "string",
-                "exit_values": "string",
                 "expected_values": "string",
             },
         )
