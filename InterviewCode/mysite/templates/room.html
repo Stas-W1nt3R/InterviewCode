@@ -7,75 +7,289 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Комната</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg: #0b0d17;
+    --surface: #121625;
+    --surface-light: #151a2a;
+    --input-bg: #0c1020;
+    --border: #252c40;
+    --text: #edf0fa;
+    --muted: #929bb3;
+    --accent: #7775f7;
+    --accent-hover: #8987ff;
+    --danger: #e05260;
+    --danger-hover: #f06472;
+    --success: #36b982;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background:
+      radial-gradient(ellipse at 15% 0%, rgba(119, 117, 247, 0.12), transparent 35%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 48px 24px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1180px;
+  }
+
+  h1 {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+    margin-bottom: 8px;
+  }
+
+  h2 {
+    font-size: 22px;
+    margin-bottom: 10px;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 650;
+  }
+
+  .muted {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 28px;
+  }
+
+  .card {
+    background: linear-gradient(145deg, #151a2a, #111625);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.16);
+  }
+
+  /* Карточка задачи */
+
+  #task-label {
+    color: var(--accent-hover);
+    font-size: 13px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 10px;
+  }
+
+  #task-title {
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  #task-description {
+    color: #b7bfd3;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+  }
+
+  /* Кнопки */
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 17px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: var(--accent);
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease,
+                transform 0.18s ease, opacity 0.18s ease;
+  }
+
+  button:hover:not(:disabled) {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  button.secondary {
+    background: #1b2133;
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  button.secondary:hover:not(:disabled) {
+    background: #252d43;
+    border-color: #3a4562;
+  }
+
+  /* Панель редактора */
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .card-header h3 {
+    margin-right: auto;
+    font-size: 18px;
+  }
+
+  #btn-run {
+    background: var(--success);
+  }
+
+  #btn-run:hover:not(:disabled) {
+    background: #43ce94;
+  }
+
+  #btn-stop {
+    width: 42px;
+    min-width: 42px;
+    padding: 0;
+    background: #292238;
+    border: 1px solid #49314b;
+  }
+
+  #btn-stop:hover:not(:disabled) {
+    background: #49304b;
+  }
+
+  #btn-stop img {
+    width: 17px;
+    height: 17px;
+  }
+
+  #btn-check {
+    background: var(--accent);
+    border-color: rgba(137, 135, 255, 0.25);
+  }
+
+  #btn-check:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  /* Monaco Editor */
+
+  #editor {
+    height: 480px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  /* Вывод программы */
+
+  #output {
+    margin-top: 16px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #cbd4e8;
+    min-height: 150px;
+    max-height: 300px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  #output::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  #output::-webkit-scrollbar-thumb {
+    background: #343c55;
+    border-radius: 10px;
+  }
+
+  /* Нижняя панель */
+
+  .card:last-child {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* Скрытые элементы */
+
+  .hidden {
+    display: none !important;
+  }
+
+  .error {
+    color: #ff6875;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+
+  /* Адаптивность */
+
+  @media (max-width: 650px) {
     body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: #0d1117; color: #e6edf3;
-      min-height: 100vh; display: flex; justify-content: center; padding: 40px 16px;
+      padding: 28px 14px;
     }
-    .container { width: 100%; max-width: 640px; }
-    h1 { font-size: 24px; margin-bottom: 4px; }
-    .muted { color: #8b949e; font-size: 14px; margin-bottom: 24px; }
+
+    h1 {
+      font-size: 25px;
+    }
 
     .card {
-      background: #161b22; border: 1px solid #30363d;
-      border-radius: 10px; padding: 20px; margin-bottom: 16px;
-    }
-    input {
-      width: 100%; padding: 10px 12px; margin-bottom: 10px;
-      background: #0d1117; border: 1px solid #30363d; border-radius: 6px;
-      color: #e6edf3; font-size: 14px;
-    }
-    input:focus { outline: none; border-color: #58a6ff; }
-
-    button {
-      padding: 10px 16px; border: none; border-radius: 6px;
-      background: #238636; color: #fff; font-size: 14px; cursor: pointer;
-    }
-    button:hover { background: #2ea043; }
-    button.secondary { background: #21262d; border: 1px solid #30363d; }
-    button.secondary:hover { background: #30363d; }
-
-    .row { display: flex; gap: 10px; align-items: center; }
-    .error { color: #f85149; font-size: 13px; margin-top: 8px; }
-    .hidden { display: none; }
-
-    #editor {
-      height: 400px;
-      border-radius: 6px;
-      overflow: hidden;
+      padding: 17px;
+      border-radius: 13px;
     }
 
     .card-header {
-      display: flex;
-      justify-content: flex-start;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 12px;
+      gap: 8px;
     }
 
-    .card-header button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      padding: 0;
+    .card-header h3 {
+      width: 100%;
+      margin-bottom: 5px;
     }
 
-    #output {
-      background: #0d1117;
-      border: 1px solid #30363d;
-      border-radius: 6px;
-      padding: 12px;
-      font-family: 'Consolas', 'Monaco', monospace;
-      font-size: 13px;
-      color: #e6edf3;
-      height: 150px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-      word-break: break-all;
+    #editor {
+      height: 380px;
     }
+
+    .card:last-child button {
+      width: 100%;
+    }
+  }
+
 
   </style>
 </head>
@@ -85,12 +299,22 @@
         <h1 id="room-title">Комната</h1>
         <p class="muted"><span id="uuid-label">UUID:</span> <span id="roomUuid"></span></p>
 
+        <div class="card" id="task-card">
+            <h3 id="task-label"></h3>
+            <h2 id="task-title"></h2>
+            <p id="task-description"></p>
+        </div>
+
         <div class="card">
             <div class="card-header">
               <h3 id="code-title">Код</h3>
               <button id="btn-stop" onclick="stop_button()" title="Остановить"><img src="/static/mysite/icons/stop-button.svg" alt="Остановить"></button>
               <button id="btn-run" onclick="run_button()" title="Запустить">
                 <i class="fa-solid fa-play"></i>
+              </button>
+              <button id="btn-check" type="button" onclick="check_button()" title="Проверить решение">
+                <i class="fa-solid fa-list-check"></i>
+                <span>Проверить решение</span>
               </button>
             </div>
             <div id="editor"></div>
@@ -143,6 +367,8 @@ const translations = {
     connectionLost: 'Соединение потеряно, перезагрузите страницу!',
     missingUuid: 'Не указан UUID комнаты',
     error: 'Ошибка: ',
+    task: 'Задача',
+    check: 'Проверить решение',
   },
   en: {
     pageTitle: 'Room',
@@ -158,6 +384,8 @@ const translations = {
     connectionLost: 'Connection lost. Please reload the page!',
     missingUuid: 'Room UUID is missing',
     error: 'Error: ',
+    task: 'Task',
+    check: 'Check solution',
   },
 };
 
@@ -176,6 +404,9 @@ document.getElementById('btn-run').title = t.run;
 document.getElementById('output').textContent = t.outputPlaceholder;
 document.getElementById('finish-button').textContent = t.finish;
 document.getElementById('leave-button').textContent = t.leave;
+document.getElementById('task-label').textContent = t.task;
+document.querySelector('#btn-check span').textContent = t.check;
+document.getElementById('btn-check').title = t.check;
 
 const API = '/api';
 
@@ -302,6 +533,28 @@ async function init() {
       } else if (data.type === 'run_started') {
         document.getElementById('btn-run').disabled = true;
         output.textContent = '';
+      } else if (data.type === 'check_finished') {
+        output.textContent = '';
+        const result = data.result;
+        const checkButton = document.getElementById('btn-check');
+
+        checkButton.disabled = false;
+
+        if (result.error === null) {
+            output.textContent +=
+                `\nВсе тесты пройдены: ${result.passed}/${result.total}\n`;
+        } else {
+            output.textContent +=
+                `\nПройдено тестов: ${result.passed}/${result.total}\n`;
+
+            output.textContent +=
+                `Ошибка: ${result.error}\n`;
+
+            if (result.failed_test !== null) {
+                output.textContent +=
+                    `Не пройден тест №${result.failed_test}\n`;
+            }
+        }
       }
     }
 
@@ -311,6 +564,15 @@ async function init() {
 
     const room = await api(`/rooms/${uuid}/`);
     console.log('Комната:', room);
+
+    const taskCard = document.getElementById('task-card');
+
+    if (room.task) {
+      document.getElementById('task-title').textContent = room.task.name;
+      document.getElementById('task-description').textContent = room.task.description;
+    } else {
+        taskCard.classList.add('hidden');
+    }
 
     // ждём, пока AMD Monaco + динамический импорт room-editor.mjs отработают
     while (!window.__roomEditorReady) {
@@ -329,7 +591,6 @@ function run_button(){
   if (runWs && runWs.readyState === WebSocket.OPEN){
     document.getElementById('output').textContent = '';
     runWs.send(JSON.stringify({ type: "run", code: window.__editor.getValue() }));
-    runWs.send(JSON.stringify({ type: "" }))
     document.getElementById('btn-run').disabled = true;
   }
 }
@@ -338,6 +599,19 @@ function stop_button(){
   if (runWs && runWs.readyState === WebSocket.OPEN){
     runWs.send(JSON.stringify({ type: "stop" }));
   }
+}
+
+function check_button() {
+    if (runWs && runWs.readyState === WebSocket.OPEN) {
+        const code = window.__editor.getValue();
+
+        document.getElementById('btn-check').disabled = true;
+
+        runWs.send(JSON.stringify({
+            type: "check",
+            code: code
+        }));
+    }
 }
 
 </script>
